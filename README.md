@@ -22,8 +22,8 @@ ghcr.io/s7n-systems/stalwart-webui:<webui version>
 
 The base is busybox, for the `cp` the init container runs. The image runs as UID 65532 and
 needs no writable file system. The tag is the WebUI version without the `v`; the label
-`eu.sovereign-systems.webui.sha256` holds the bundle's SHA-256. Platforms: `linux/amd64`,
-`linux/arm64`, `linux/arm/v7`, `linux/ppc64le`, `linux/riscv64`, `linux/s390x`.
+`eu.sovereign-systems.webui.sha256` holds the bundle's SHA-256. Platforms: those of the
+`stalwartlabs/stalwart` image, `linux/amd64`, `linux/arm64`, `linux/arm/v7` and `linux/arm/v6`.
 
 Use it without the chart by copying the bundle into a volume that Stalwart can read, then
 setting the WebUI's `resourceUrl`:
