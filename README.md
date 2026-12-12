@@ -29,8 +29,8 @@ Use it without the chart by copying the bundle into a volume that Stalwart can r
 setting the WebUI's `resourceUrl`:
 
 ```sh
-cp /webui/webui.zip /opt/stalwart/webui/webui-2.1.1.zip     # in an init container
-stalwart-cli update Application <id> --field resourceUrl=file:///opt/stalwart/webui/webui-2.1.1.zip
+cp /webui/webui.zip /opt/stalwart/webui/webui-2.2.0.zip     # in an init container
+stalwart-cli update Application <id> --field resourceUrl=file:///opt/stalwart/webui/webui-2.2.0.zip
 stalwart-cli create Action/UpdateApps
 ```
 
@@ -44,7 +44,7 @@ read the file, so check what each node serves. The chart's WebUI Job does all of
 Images are signed keylessly with cosign from this repository's workflow:
 
 ```sh
-cosign verify ghcr.io/s7n-systems/stalwart-webui:2.1.1 \
+cosign verify ghcr.io/s7n-systems/stalwart-webui:2.2.0 \
   --certificate-identity-regexp '^https://github\.com/s7n-systems/stalwart-webui/\.github/workflows/build\.yml@refs/heads/main$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
