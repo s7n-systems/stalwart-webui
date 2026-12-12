@@ -8,8 +8,8 @@ FROM docker.io/library/busybox:1.38.0-musl@sha256:80e38f9a1b39188b8bdb28879178ed
 # The release and the SHA-256 of its webui.zip. Renovate updates both together; the build
 # fails if the downloaded file does not match.
 # renovate: datasource=github-release-attachments depName=stalwartlabs/webui
-ARG WEBUI_VERSION=v2.1.1
-ARG WEBUI_SHA256=2c650f9c155bdb7b4087c0a55dd94f4a211dc0b160f49611cb5ad80383d1b1b7
+ARG WEBUI_VERSION=v2.2.0
+ARG WEBUI_SHA256=444ca1edf67ac984ac207d52457bcb84c7f1746e9871058e1a71771aa01ce010
 
 # Symbolic modes, not octal: BuildKit gives an octal --chmod to the parent directories it creates
 # too, and /webui at 0444 cannot be entered by the init container's non-root user.
