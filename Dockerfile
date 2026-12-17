@@ -3,13 +3,13 @@
 # Stalwart's WebUI bundle, unmodified, for Stalwart to load from a local file instead of
 # downloading it from GitHub at runtime. busybox provides `cp` for the init container that
 # copies the bundle into the Stalwart pod; the bundle itself is architecture-independent.
-FROM docker.io/library/busybox:1.38.0-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6
+FROM docker.io/library/busybox:1.38.0-musl@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c
 
 # The release and the SHA-256 of its webui.zip. Renovate updates both together; the build
 # fails if the downloaded file does not match.
 # renovate: datasource=github-release-attachments depName=stalwartlabs/webui
-ARG WEBUI_VERSION=v2.2.0
-ARG WEBUI_SHA256=444ca1edf67ac984ac207d52457bcb84c7f1746e9871058e1a71771aa01ce010
+ARG WEBUI_VERSION=v2.3.1
+ARG WEBUI_SHA256=8b0151ec68e382c97be9f51d5ea7d6839f0ff3dea15d5763236cc8d9fbcba1dd
 
 # Symbolic modes, not octal: BuildKit gives an octal --chmod to the parent directories it creates
 # too, and /webui at 0444 cannot be entered by the init container's non-root user.
