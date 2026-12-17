@@ -53,10 +53,12 @@ cosign verify ghcr.io/s7n-systems/stalwart-webui:2.3.1 \
 
 The workflow has three jobs:
 
-1. **Lint:** YAML, the Renovate config, the scripts and the workflows.
+1. **Lint:** YAML, the Renovate config, the scripts (with the unit tests of the archive check) and
+   the workflows.
 2. **Build and verify**, with read-only permissions, for every pull request and push: builds all
    platforms into one OCI archive, then checks it on the runner without running anything from the
-   image (`scripts/verify_archive.py`): exactly the built platforms (the bundle has none, but the
+   image (`scripts/verify_archive.py`, which unpacks the layers as the image spec does, deletions
+   included): exactly the built platforms (the bundle has none, but the
    init container runs BusyBox `cp`), and per platform the bundle's SHA-256 and manifest version,
    the licence texts and the image user. `scripts/test-copy.sh` then runs the runner's platform
    image as the chart's init container does: UID 2000, read-only root file system, no network,
@@ -95,6 +97,7 @@ DOCKER=podman scripts/test-copy.sh stalwart-webui:dev
 
 `scripts/verify_archive.py <image.tar> Dockerfile <platforms>` checks an OCI archive of the image;
 `<platforms>` is the comma-separated list the archive must hold, as in `PLATFORMS` of the workflow.
+`python3 -I scripts/test_verify_archive.py` runs its unit tests.
 
 ## License
 

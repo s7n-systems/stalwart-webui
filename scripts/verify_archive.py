@@ -4,7 +4,8 @@
 For every platform image: /webui/webui.zip has the SHA-256 pinned in the Dockerfile, the zip's
 stalwart-app.json names the pinned version, the licence texts are present, any user can read
 them and enter their directories (the chart copies as a UID of its own), and the image runs as
-UID 65532. The platforms are exactly the expected ones: the init container runs BusyBox cp,
+UID 65532. Layers are unpacked as the image spec does, whiteouts included, so a later layer
+that deletes or replaces a file counts. The platforms are exactly the expected ones: the init container runs BusyBox cp,
 which has an architecture even though the bundle does not. Prints the digest of the archive's
 top-level index, which publishing preserves.
 
@@ -15,6 +16,7 @@ import gzip
 import hashlib
 import io
 import json
+import posixpath
 import re
 import sys
 import tarfile
@@ -78,21 +80,56 @@ class Archive:
         yield platform, self.json(descriptor["digest"])
 
 
-def layer_files(data, modes):
-    """Regular files in a layer, by path; later layers override earlier ones. Records the mode
-    of the wanted files and of every directory in modes."""
+WHITEOUT = ".wh."
+OPAQUE = ".wh..wh..opq"
+
+
+def entry_name(name):
+    """A layer member's path relative to the root, or "" for the root itself."""
+    name = posixpath.normpath("/" + name).lstrip("/")
+    return "" if name == "." else name
+
+
+def remove(state, path, children_only=False):
+    """Drops path (unless children_only) and everything below it from a {path: ...} map."""
+    prefix = path + "/" if path else ""
+    for name in [n for n in state if n.startswith(prefix) or (n == path and not children_only)]:
+        del state[name]
+
+
+def apply_layer(data, files, modes):
+    """Applies a layer onto the files and modes of the layers below it, as the OCI image spec
+    unpacks them: its whiteouts (.wh.<name>, and .wh..wh..opq for a whole directory's earlier
+    contents) delete from the lower layers, and each of its entries replaces whatever was at its
+    path. files keeps the content of wanted paths that are regular files; modes keeps the mode of
+    the wanted files and of every directory."""
     if data[:2] == b"\x1f\x8b":
         data = gzip.decompress(data)
-    files = {}
     with tarfile.open(fileobj=io.BytesIO(data)) as layer:
-        for member in layer:
-            name = member.name.lstrip("./").rstrip("/")
+        members = [(entry_name(m.name), m) for m in layer]
+        # Whiteouts apply to the lower layers only, whatever their place in this layer's tar.
+        for name, _ in members:
+            parent, base = posixpath.split(name)
+            if base == OPAQUE:
+                remove(files, parent, children_only=True)
+                remove(modes, parent, children_only=True)
+            elif base.startswith(WHITEOUT):
+                target = posixpath.join(parent, base[len(WHITEOUT):])
+                remove(files, target)
+                remove(modes, target)
+        for name, member in members:
+            if not name or posixpath.basename(name).startswith(WHITEOUT):
+                continue
+            if member.isdir():
+                files.pop(name, None)
+                modes[name] = member.mode
+                continue
+            # Anything else, a link included, replaces the path and whatever was below it.
+            remove(files, name)
+            remove(modes, name)
             if member.isfile() and name in WANTED:
                 files[name] = layer.extractfile(member).read()
                 modes[name] = member.mode
-            elif member.isdir():
-                modes[name] = member.mode
-    return files
 
 
 def unreadable(modes):
@@ -127,7 +164,7 @@ def main():
         name = platform_name(platform.get("os"), platform.get("architecture"), platform.get("variant"))
         files, modes = {}, {}
         for layer in manifest["layers"]:
-            files.update(layer_files(archive.blob(layer["digest"]), modes))
+            apply_layer(archive.blob(layer["digest"]), files, modes)
         missing = WANTED - files.keys()
         if missing:
             fail(f"{name}: missing {', '.join(sorted(missing))}")

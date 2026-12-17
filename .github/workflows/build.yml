@@ -38,6 +38,7 @@ jobs:
         run: |
           bash -n scripts/test-copy.sh
           python3 -I -m py_compile scripts/verify_archive.py
+          python3 -I scripts/test_verify_archive.py
       - name: "Lint GitHub workflows"
         run: >-
           docker run --rm -v "$PWD:/repo" -w /repo
